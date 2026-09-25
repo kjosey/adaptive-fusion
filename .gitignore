@@ -47,3 +47,12 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+# Apple Annoyingness
+.DS_Store
+
+# Trial data (never commit)
+Data/
+*.sas7bdat
+*.dta
+*.xlsx
