@@ -4,8 +4,8 @@
 #' E[Y(a) | S = 1] from the target study. The companion \code{estimate_psiZ1_aipw()} does the same for the
 #' secondary outcome \code{Z}, and \code{estimate_psiZ0_transport()} transports E[Z(a) | S = 1] from the source
 #' study. Nuisance models are fit on \code{study0} and \code{study1} and evaluated on \code{eval0} and
-#' \code{eval1}, so the functions double as held-out estimators during penalty selection. Each returns the point
-#' estimate and its influence function on the stacked evaluation data (source rows first).
+#' \code{eval1}, so the same functions give the held-out estimates during penalty selection. Each function
+#' returns the point estimate and its influence function on the stacked evaluation data (source rows first).
 #'
 #' @param study0 the source study (S = 0) used to fit the nuisance models.
 #' @param study1 the target study (S = 1) used to fit the nuisance models.
@@ -190,7 +190,7 @@ estimate_psiZ0_transport <- function(study0, study1, a_val, eps = 0.01,
 
 }
 
-# rate-indexed penalty lambda = c*n1^nu with nu in (0, 1/2) (Figure 1)
+# rate-indexed penalty lambda = c*n1^nu with nu in (0, 1/2) (Figure S1)
 lambda_from_nu <- function(nu, n1, scaling_factor) {
 
   return(scaling_factor*n1^nu)
@@ -209,9 +209,9 @@ soft_threshold_b <- function(v, w, d, lambda) {
 
 #' Adaptive Control Variate Estimator with One Secondary Outcome
 #'
-#' The \code{cv_estimator_new()} function estimates the target ATE of \code{A} on \code{Y} and corrects it with
-#' the discrepancy \code{d} between the target study estimate of the ATE on \code{Z} and the estimate
-#' transported from the source study, \code{psi_cv = psi_naive - b_hat*d}. The coefficient is soft thresholded,
+#' The \code{cv_estimator_new()} function estimates the target ATE of \code{A} on \code{Y} and corrects the
+#' estimate with the discrepancy \code{d} between the target study estimate of the ATE on \code{Z} and the
+#' estimate transported from the source study, \code{psi_cv = psi_naive - b_hat*d}. The coefficient is soft thresholded,
 #' \code{b_hat = sign(v)*max(0, (|v| - lambda*d^2/2)/w)}, where \code{v} is the covariance between the influence
 #' functions of the target ATE and \code{d}, and \code{w} is the variance of the influence function of \code{d}.
 #' The unpenalized coefficient \code{b_star = v/w} gives the fixed control variate estimator \code{cv_star}.
@@ -244,7 +244,7 @@ cv_estimator_new <- function(study0, study1, nu = 0.3, scaling_factor = 1, eps =
   m1 <- nrow(eval1)
   m <- m0 + m1
 
-  # use lambda directly for adaptive tuning or derive it from nu (Figure 1)
+  # use lambda directly for adaptive tuning or derive it from nu (Figure S1)
   lambda <- if (!is.null(lambda)) {
     lambda
   } else {
@@ -300,7 +300,7 @@ cv_estimator_new <- function(study0, study1, nu = 0.3, scaling_factor = 1, eps =
 
 }
 
-# re-penalize a fitted cv_estimator_new() object with the rate-indexed (Figure 1) or a fixed (Figure 2) lambda
+# re-penalize a fitted cv_estimator_new() object with the rate-indexed (Figure S1) or a fixed (Figure 1) lambda
 apply_penalty <- function(base, nu = NULL, scaling_factor = 1, lambda = NULL) {
 
   lambda_val <- if (!is.null(lambda)) {
@@ -317,7 +317,7 @@ apply_penalty <- function(base, nu = NULL, scaling_factor = 1, lambda = NULL) {
 
 }
 
-# squared distance between the penalized training estimate and the held-out target only estimate
+# squared distance between the penalized training estimate and the held-out target-only estimate
 validation_loss <- function(train_fit, val_fit, b_hat) {
 
   if (is.na(b_hat))
@@ -331,12 +331,12 @@ validation_loss <- function(train_fit, val_fit, b_hat) {
 
 #' Train-Validation Selection of the Penalty
 #'
-#' The \code{select_best_penalty()} function splits both studies into \code{k_folds} folds. On each fold it fits
-#' \code{cv_estimator_new()} to the training split and the target only estimator to the held-out split, using
-#' nuisance models fit to the training split. Each candidate in \code{penalty_grid} is scored by the mean squared
-#' distance between the penalized training estimate and the held-out target only estimate, and ties go to the
-#' largest penalty. The \code{fallback} penalty is returned when a study has fewer than \code{k_folds}
-#' observations or no fold can be fit.
+#' The \code{select_best_penalty()} function splits both studies into \code{k_folds} folds. On each fold, the
+#' function fits \code{cv_estimator_new()} to the training split and the target-only estimator to the held-out
+#' split, using nuisance models fit to the training split. Each candidate in \code{penalty_grid} is scored by the
+#' mean squared distance between the penalized training estimate and the held-out target-only estimate. Ties are
+#' broken in favor of the largest penalty. The \code{fallback} penalty is returned when a study has fewer than
+#' \code{k_folds} observations or no fold can be fit.
 #'
 #' @param study0 the source study (S = 0).
 #' @param study1 the target study (S = 1).

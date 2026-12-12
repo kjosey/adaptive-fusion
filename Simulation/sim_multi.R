@@ -1,5 +1,5 @@
 ###############################################################################
-# PURPOSE: multivariate simulation with two shared secondary outcomes (appendix)
+# PURPOSE: multivariate simulation with two shared secondary outcomes (Figure S4)
 # BY: Keith Barnatchez
 ###############################################################################
 
@@ -87,14 +87,14 @@ empty_replication <- function(n, rep, gamma_scale, scenario) {
 
 }
 
-# fit the target only, fixed CV, and adaptive CV estimators to one replicate
+# fit the target-only, fixed CV, and adaptive CV estimators to one replicate
 run_replication <- function(n, rep, params, true_psi, scenario,
                             gamma_index, n_index) {
 
   out <- empty_replication(n, rep, params$gamma_scale, scenario)
   out$true_psi <- true_psi
 
-  tryCatch({
+  out <- tryCatch({
 
     # reuse the same random numbers across violation patterns
     set.seed(replicate_seed(gamma_index, n_index, rep))
@@ -132,6 +132,8 @@ run_replication <- function(n, rep, params, true_psi, scenario,
     out$error <- conditionMessage(e)
     out
   })
+
+  return(out)
 
 }
 
@@ -242,7 +244,7 @@ run_multivariate_simulation <- function(B = B_default, n_cores = 1,
   failed_cells <- vapply(draws_list, inherits, logical(1), what = "try-error")
 
   if (any(failed_cells))
-    stop("One or more simulation cells failed")
+    stop("simulation cells failed")
 
   draws <- bind_rows(draws_list) %>% arrange(gamma_scale, scenario_id, n, rep)
   summaries <- summarize_multivariate_draws(draws)

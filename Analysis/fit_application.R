@@ -118,7 +118,7 @@ format_config <- function(direction, pop, o) {
 
 ### Multiple Imputation
 
-# impute once per role; the target role drops rows missing the primary and includes it in the model
+# impute once per role (the target role drops rows missing the primary and adds the primary to the model)
 study_names <- c("casa", paste0("adapt_", adapt_populations))
 studies <- setNames(lapply(study_names, load_study), study_names)
 prim_key <- ifelse(study_names == "casa", "casa_primary", "adapt_primary")
@@ -130,10 +130,10 @@ imps_source <- lapply(studies, impute_covariates)
 
 ### Fit Estimators
 
-# drop (adapt_primary, all) when ADAPT's primary is KCCQ, which is measured in HF patients only
+# ADAPT measured KCCQ only in HF patients, so a KCCQ primary restricts the ADAPT target to the hf population
 configs <- expand.grid(direction = directions, pop = adapt_populations,
                        stringsAsFactors = FALSE)
-drop <- configs$direction == "adapt_primary" & configs$pop == "all" &
+drop <- configs$direction == "adapt_primary" & configs$pop != "hf" &
   primary_outcome[["adapt_primary"]] == "kccq"
 configs <- configs[!drop,]
 
@@ -142,8 +142,8 @@ app_fits <- Map(function(d, p) fit_config_mi(d, p, imps_target, imps_source),
 
 # results table
 results <- do.call(rbind, Map(format_config, configs$direction, configs$pop, app_fits))
-num <- vapply(results, is.numeric, logical(1))
-results[num] <- lapply(results[num], round, 3)
+num <- vapply(results, is.numeric, FUN.VALUE = logical(1))
+results[num] <- lapply(results[num], round, digits = 3)
 
 write.csv(results, paste0(dir_out, "application_results.csv"), row.names = FALSE)
 save(app_fits, file = paste0(dir_out, "application.RData"))

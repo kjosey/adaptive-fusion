@@ -12,7 +12,7 @@ get_z_covariates <- function(data, z_cols = NULL) {
   missing_cols <- setdiff(z_cols, names(data))
 
   if (length(missing_cols) > 0)
-    stop("Missing secondary outcomes: ", paste(missing_cols, collapse = ", "))
+    stop(paste("z_cols not in data:", paste(missing_cols, collapse = ", ")))
 
   return(z_cols)
 
@@ -117,7 +117,7 @@ estimate_target_arm <- function(study1, eval1, outcome, a, nuisance,
     train_a <- study1[study1$A == a,,drop = FALSE]
 
     if (nrow(train_a) < 2)
-      stop("Too few target observations in treatment arm")
+      stop("sum(study1$A == a) < 2")
 
     model <- lm(as.formula(paste(outcome, "~", nuisance$rhs)), data = train_a)
     prediction_data <- nuisance$eval
@@ -157,7 +157,7 @@ estimate_transport_arm <- function(study0, eval0, outcome, a, nuisance,
     train_a <- study0[study0$A == a,,drop = FALSE]
 
     if (nrow(train_a) < 2)
-      stop("Too few source observations in treatment arm")
+      stop("sum(study0$A == a) < 2")
 
     model <- lm(as.formula(paste(outcome, "~", nuisance$rhs)), data = train_a)
     prediction_data <- nuisance$eval
@@ -182,7 +182,7 @@ estimate_transport_arm <- function(study0, eval0, outcome, a, nuisance,
 
 }
 
-# target only AIPW estimate of the ATE on Y (the held-out estimate during penalty selection)
+# target-only AIPW estimate of the ATE on Y (the held-out estimate during penalty selection)
 estimate_target_ate <- function(study0, study1, eval0 = NULL, eval1 = NULL,
                                 eps = 0.01, pA_target = NULL,
                                 baseline_cols = NULL) {
@@ -247,7 +247,7 @@ symmetric_pseudoinverse <- function(V) {
 #' Penalty-Independent Fit of the Multivariate Control Variate Estimator
 #'
 #' The \code{fit_multivariate_base()} function computes every quantity of the control variate estimator that
-#' does not depend on the penalty: the target only AIPW estimate of the ATE on \code{Y}, the discrepancies
+#' does not depend on the penalty: the target-only AIPW estimate of the ATE on \code{Y}, the discrepancies
 #' \code{d} between the target study and transported estimates of the ATE on each secondary outcome, the
 #' covariance \code{Gamma} between the influence functions of the target ATE and \code{d}, the covariance
 #' \code{V} of the influence functions of \code{d}, and the unpenalized (fixed) control variate estimator with
@@ -279,7 +279,7 @@ fit_multivariate_base <- function(study0, study1, z_cols = NULL, eps = 0.01,
   z_cols <- get_z_covariates(study1, z_cols)
 
   if (!all(z_cols %in% names(study0)))
-    stop("Every Z must be observed in both studies")
+    stop("z_cols must be observed in study0")
 
   baseline_cols <- baseline_cols[names(baseline_cols) %in% c("Y", z_cols)]
 
@@ -390,7 +390,7 @@ fit_multivariate_base <- function(study0, study1, z_cols = NULL, eps = 0.01,
 
 }
 
-# penalty weights d_k^2/sqrt(V_kk); coefficients with degenerate V_kk are fixed at zero
+# penalty weights d_k^2/sqrt(V_kk), with coefficients fixed at zero when V_kk is degenerate
 multivariate_penalty_weights <- function(base) {
 
   diag_V <- diag(base$V)
@@ -407,9 +407,9 @@ multivariate_penalty_weights <- function(base) {
 #' Weighted Lasso Solve for the Control Variate Coefficients
 #'
 #' The \code{solve_multivariate_penalty()} function minimizes \code{b'Vb - 2b'Gamma + lambda*sum_k w_k|b_k|} by
-#' coordinate descent (Appendix F), where the penalty weights are \code{w_k = d_k^2/sqrt(V_kk)}. A zero penalty
-#' returns the unpenalized coefficients. The largest violation of the KKT conditions is returned as a
-#' convergence diagnostic.
+#' coordinate descent (appendix on multiple secondary outcomes), where the penalty weights are
+#' \code{w_k = d_k^2/sqrt(V_kk)}. A zero penalty returns the unpenalized coefficients. The largest violation of
+#' the Karush-Kuhn-Tucker (KKT) conditions is returned as a convergence diagnostic.
 #'
 #' @param base a fitted \code{fit_multivariate_base()} object.
 #' @param lambda the penalty.
@@ -512,7 +512,7 @@ apply_multivariate_penalty <- function(base, lambda, max_iter = 10000,
 
 }
 
-# squared distance between the penalized training estimate and the held-out target only estimate
+# squared distance between the penalized training estimate and the held-out target-only estimate
 multivariate_validation_loss <- function(train_base, validation_target, b) {
 
   if (any(!is.finite(b)) || !is.finite(validation_target))
@@ -525,12 +525,12 @@ multivariate_validation_loss <- function(train_base, validation_target, b) {
 
 #' Train-Validation Selection of the Multivariate Penalty
 #'
-#' The \code{select_multivariate_lambda()} function splits both studies into \code{k_folds} folds. On each fold
-#' it fits \code{fit_multivariate_base()} to the training split and \code{estimate_target_ate()} to the held-out
-#' split, using nuisance models fit to the training split. Each candidate in \code{penalty_grid} is scored by the
-#' mean squared distance between the penalized training estimate and the held-out target only estimate, and ties
-#' go to the largest penalty. The \code{fallback} penalty is returned when a study has fewer than
-#' \code{k_folds} observations or no candidate can be scored.
+#' The \code{select_multivariate_lambda()} function splits both studies into \code{k_folds} folds. On each fold,
+#' the function fits \code{fit_multivariate_base()} to the training split and \code{estimate_target_ate()} to the
+#' held-out split, using nuisance models fit to the training split. Each candidate in \code{penalty_grid} is
+#' scored by the mean squared distance between the penalized training estimate and the held-out target-only
+#' estimate. Ties are broken in favor of the largest penalty. The \code{fallback} penalty is returned when a
+#' study has fewer than \code{k_folds} observations or no candidate can be scored.
 #'
 #' @param study0 the source study (S = 0).
 #' @param study1 the target study (S = 1).
@@ -632,9 +632,9 @@ select_multivariate_lambda <- function(study0, study1, z_cols = NULL,
 #'
 #' The \code{fit_adaptive_multivariate_ate()} function selects the penalty with
 #' \code{select_multivariate_lambda()}, refits \code{fit_multivariate_base()} on all observations, and applies
-#' the selected penalty. It returns the penalty-independent fit (\code{base}), which holds the target only and
-#' fixed control variate estimates, the adaptive control variate fit (\code{adaptive}), and the selection
-#' details (\code{selection}).
+#' the selected penalty. The function returns three components: the penalty-independent fit (\code{base}),
+#' which contains the target-only and fixed control variate estimates; the adaptive control variate fit
+#' (\code{adaptive}); and the selection details (\code{selection}).
 #'
 #' @param study0 the source study (S = 0).
 #' @param study1 the target study (S = 1).

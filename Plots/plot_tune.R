@@ -1,6 +1,6 @@
 ###############################################################################
 # PURPOSE: plot relative MSE, percent bias, coverage, and interval width with
-#          the penalty selected by train-validation MSE (Figure 2)
+#          the penalty selected by train-validation MSE (Figure 1)
 # BY: Nannan Wang and Keith Barnatchez
 ###############################################################################
 
@@ -10,7 +10,7 @@ library(tidyr)
 
 source("Functions/plot_style.R")
 
-# usage: Rscript Plots/plot_tune.R [gamma3] (0.5 is Figure 2, 0.25 and 1 are the sensitivity figures)
+# usage: Rscript Plots/plot_tune.R [gamma3] (0.5 is Figure 1, 0.25 and 1 are Figures S2 and S3)
 .args <- commandArgs(trailingOnly = TRUE)
 gamma3_plot <- 0.5
 if (length(.args) > 0) gamma3_plot <- as.numeric(.args[1])
@@ -21,7 +21,8 @@ dir_out = 'Output/'
 dir_fig = 'Figures/'
 
 results_file <- paste0(dir_out, "sim_tune_gamma3_", gamma3_plot, ".rds")
-if (!file.exists(results_file)) stop(sprintf("File not found: %s", results_file))
+if (!file.exists(results_file))
+  stop(paste("file not found:", results_file))
 
 all_results <- readRDS(results_file)
 mse_all <- bias_all <- ci_all <- all_results
@@ -37,7 +38,7 @@ as_num_delta <- function(x) as.numeric(as.character(x))
 
 ### Metrics
 
-# mse relative to the target only estimator
+# mse relative to the target-only estimator
 mse_plot_df <- mse_all %>%
   filter(as_num_delta(delta) %in% selected_deltas) %>%
   mutate(delta = factor(as_num_delta(delta), levels = selected_deltas),

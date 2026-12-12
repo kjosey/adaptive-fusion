@@ -1,6 +1,6 @@
 ###############################################################################
-# PURPOSE: plot the multivariate simulation performance and coefficient
-#          selection (appendix)
+# PURPOSE: plot the multivariate simulation performance (Figure S4) and
+#          coefficient selection
 # BY: Keith Barnatchez
 ###############################################################################
 

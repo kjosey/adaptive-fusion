@@ -132,7 +132,7 @@ normalize_y_loading <- function(y_loading, cor_z) {
   scale <- sqrt(drop(crossprod(y_loading, cor_z %*% y_loading)))
 
   if (!is.finite(scale) || scale <= 0)
-    stop("Invalid Y loading or Z correlation matrix")
+    stop("invalid y_loading or cor_z")
 
   return(y_loading/scale)
 

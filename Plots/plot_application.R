@@ -27,7 +27,7 @@ rich_fit <- function(o) {
 }
 
 fits <- lapply(app_fits, rich_fit)
-ford <- vapply(fits, `[[`, "", "config")
+ford <- vapply(fits, `[[`, FUN.VALUE = "", "config")
 
 ### Panel Data
 
@@ -42,7 +42,7 @@ forest$config <- factor(forest$config, rev(ford))
 forest$lo <- forest$m - 1.96*forest$se
 forest$hi <- forest$m + 1.96*forest$se
 
-# variance reduction relative to the target only estimator
+# variance reduction relative to the target-only estimator
 vr <- do.call(rbind, lapply(fits, function(o) data.frame(config = o$config,
                                                          estimator = c("Adaptive CV", "Fixed CV"),
                                                          vred = c(1 - (o$se[2]/o$se[1])^2,
@@ -58,10 +58,10 @@ p_forest <- ggplot(forest, aes(m, config, color = estimator)) +
   geom_pointrange(aes(xmin = lo, xmax = hi),
                   position = position_dodge(width = 0.6), fatten = 2.2) +
   scale_color_manual(values = est_cols, name = NULL) +
-  labs(x = "Target ATE (95% CI)", y = NULL, subtitle = "Estimate") +
+  labs(x = "Target ATE and 95% CI", y = NULL) +
   theme_minimal(base_size = 12)
 
-# label every bar so an adaptive CV that shrank to b_hat = 0 reads as 0% rather than a missing bar
+# label every bar so an adaptive CV with b_hat = 0 shows 0% instead of a missing bar
 p_vr <- ggplot(vr, aes(vred, config, fill = estimator)) +
   geom_vline(xintercept = 0, color = "grey60") +
   geom_col(position = position_dodge(width = 0.6), width = 0.6) +
@@ -71,8 +71,7 @@ p_vr <- ggplot(vr, aes(vred, config, fill = estimator)) +
   scale_fill_manual(values = est_cols, guide = "none") +
   scale_x_continuous(labels = function(x) paste0(round(100*x), "%"),
                      expand = expansion(mult = c(0.02, 0.20))) +
-  labs(x = "Variance reduction vs target only", y = NULL,
-       subtitle = "Variance reduction (Adaptive CV = 0% when b-hat shrinks to 0)") +
+  labs(x = "Variance reduction vs target only", y = NULL) +
   theme_minimal(base_size = 12) +
   theme(axis.text.y = element_blank())
 
@@ -81,4 +80,4 @@ combined <- (p_forest | p_vr) +
   theme(legend.position = "top")
 
 ggsave(paste0(dir_fig, "app_estimates_varreduction.png"), combined,
-       width = 11, height = 4, dpi = 300)
+       width = 11, height = 1.5 + 0.75*length(fits), dpi = 300)

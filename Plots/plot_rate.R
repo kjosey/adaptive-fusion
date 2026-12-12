@@ -1,5 +1,5 @@
 ###############################################################################
-# PURPOSE: plot MSE across the source study shift and the penalty rate (Figure 1)
+# PURPOSE: plot MSE across the source study shift and the penalty rate (Figure S1)
 # BY: Nannan Wang and Keith Barnatchez
 ###############################################################################
 

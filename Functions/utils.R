@@ -7,7 +7,7 @@ get_x_covariates <- function(data) {
     x_covariates <- "X"
 
   if (length(x_covariates) == 0)
-    stop("No X covariates found")
+    stop("no X covariates in data")
 
   return(x_covariates)
 

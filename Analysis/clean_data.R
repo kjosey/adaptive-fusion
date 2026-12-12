@@ -1,6 +1,6 @@
 ###############################################################################
-# PURPOSE: clean the ADAPT (target, S = 1) and CASA (source, S = 0) trials into
-#          per-study analytic files with harmonized covariates and change scores
+# PURPOSE: clean the ADAPT and CASA trials into per-study analytic files with
+#          harmonized covariates, change scores, and baseline levels
 # BY: Kevin Josey
 ###############################################################################
 
@@ -22,9 +22,9 @@ na_99 <- function(x) {
 }
 
 # covariate recoders with identical numeric codings in ADAPT and CASA
-female_ind <- function(x) as.integer(na_99(x) == 2) # 1 = female
+female_ind <- function(x) as.integer(na_99(x) == 2) # 2 = female
 hispanic_ind <- function(x) as.integer(na_99(x) == 1) # 1 = hispanic
-nonwhite_ind <- function(x) as.integer(na_99(x) != 5) # 5 = white; black is too sparse to stand alone
+nonwhite_ind <- function(x) as.integer(na_99(x) != 5) # 5 = white
 
 # binary history flags coerced to 0/1
 binary_flag <- function(x) {
@@ -85,7 +85,7 @@ baseline_level <- function(long, name) {
 
 }
 
-### ADAPT (target study)
+### ADAPT
 
 ## Outcomes
 
@@ -150,7 +150,7 @@ adapt_clean <- base |>
 
 write.csv(adapt_clean, paste0(dir_data, "adapt_clean.csv"), row.names = FALSE, na = "")
 
-### CASA (source study)
+### CASA
 
 ## Outcomes
 
@@ -212,10 +212,9 @@ write.csv(casa_clean, paste0(dir_data, "casa_clean.csv"), row.names = FALSE, na 
 adapt <- read.csv(paste0(dir_data, "adapt_clean.csv"))
 casa <- read.csv(paste0(dir_data, "casa_clean.csv"))
 
-# treatment and control variates must be observed; missing covariates are imputed in fit_application.R
+# keep rows with treatment and both control variates (fit_application.R imputes missing covariates)
 required <- c("A", "Z1", "Z2", "Z1_base", "Z2_base")
 keep_cols <- c(covariates, required)
-hf_groups <- c("CHF Only", "COPD and CHF")
 
 analytic <- function(df, keep) {
 
@@ -224,13 +223,14 @@ analytic <- function(df, keep) {
 
 }
 
-# casa.csv carries kccq; adapt_hf.csv and adapt_all.csv carry factg (and kccq for HF patients)
+# casa.csv contains kccq, and each adapt_<pop>.csv contains factg (and kccq for HF patients)
 casa_out <- analytic(casa, c("kccq", "kccq_base"))
 write.csv(casa_out, paste0(dir_data, "casa.csv"), row.names = FALSE)
 
+# one analytic file per ADAPT population (disease groups set in config.R)
 for (pop in adapt_populations) {
 
-  d <- if (pop == "hf") adapt[adapt$disease_group %in% hf_groups,] else adapt
+  d <- adapt[adapt$disease_group %in% adapt_groups[[pop]],]
   out <- analytic(d, c("factg", "factg_base", "kccq", "kccq_base"))
   write.csv(out, paste0(dir_data, "adapt_", pop, ".csv"), row.names = FALSE)
 

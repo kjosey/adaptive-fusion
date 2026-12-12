@@ -1,6 +1,6 @@
 ###############################################################################
 # PURPOSE: univariate simulation with the penalty selected by five-fold
-#          train-validation MSE (Figure 2 and the gamma3 sensitivity figures)
+#          train-validation MSE (Figure 1 and Figures S2 and S3)
 # BY: Nannan Wang and Keith Barnatchez
 ###############################################################################
 
@@ -88,7 +88,7 @@ run_cell <- function(params, n, true_psi, pA_target, pA_source) {
                   fit$psi_cv, fit$se_cv)
 
     }, error = function(e) {
-      warning(sprintf("Error at n=%d, b=%d: %s", n, b, conditionMessage(e)))
+      warning(sprintf("error at n=%d, b=%d: %s", n, b, conditionMessage(e)))
     })
 
   }

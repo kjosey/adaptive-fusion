@@ -17,7 +17,9 @@ casa_raw <- paste0(dir_raw, "casa_merge.dta")
 
 ### Analytic Options
 
-# ADAPT populations: "hf" (CHF only, COPD and CHF) aligns with CASA, "all" keeps every indication
+# ADAPT populations as sets of enrolling disease groups ("hf" aligns with CASA and "all" keeps every indication)
+adapt_groups <- list(hf = c("CHF Only", "COPD and CHF"),
+                     all = c("CHF Only", "COPD and CHF", "COPD Only", "ILD"))
 adapt_populations <- c("hf", "all")
 
 # directions: ADAPT target with CASA source, and CASA target with ADAPT source

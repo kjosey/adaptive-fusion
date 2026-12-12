@@ -1,5 +1,5 @@
 ###############################################################################
-# PURPOSE: univariate simulation over fixed penalty rates lambda = c*n1^nu (Figure 1)
+# PURPOSE: univariate simulation over fixed penalty rates lambda = c*n1^nu (Figure S1)
 # BY: Nannan Wang and Keith Barnatchez
 ###############################################################################
 
@@ -85,7 +85,7 @@ for (i in 1:nrow(scenarios)) {
         }))
 
       }, error = function(e) {
-        warning(sprintf("Error at n=%d, B=%d: %s", n, b, e$message))
+        warning(sprintf("error at n=%d, b=%d: %s", n, b, e$message))
         NULL
       })
 
